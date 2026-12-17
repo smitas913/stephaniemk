@@ -163,3 +163,45 @@ export function computeOrderFinancials(input: {
   const netReceived = netRevenue;
   return { orderTotal, discount, finalTotal, tax, ccFee, netRevenue, netReceived, netProfit, shipping };
 }
+
+/** Build the same payment and financial fields AddOrder saves for a stored order. */
+export function computeOrderPaymentUpdate(
+  order: {
+    retail_amount: number | null;
+    discount_amount?: number | null;
+    wholesale_amount?: number | null;
+    is_cds?: boolean | null;
+    cds_shipping_cost?: number | null;
+    is_myshop_order?: boolean | null;
+    cc_transaction_type?: CcTransactionType | null;
+  },
+  paymentStatus: "Paid" | "Unpaid",
+  paymentType: string | null,
+  settings: FinancialSettings | null | undefined
+) {
+  const isCreditCard = paymentStatus === "Paid" && paymentType === "Credit Card" && !order.is_myshop_order;
+  const ccTransactionType = order.cc_transaction_type || "in_person";
+  const processorFee = getProcessorFee(settings, isCreditCard ? ccTransactionType : null);
+  const wholesale = order.wholesale_amount == null ? null : Number(order.wholesale_amount);
+  const financials = computeOrderFinancials({
+    orderTotal: Number(order.retail_amount) || 0,
+    discount: Number(order.discount_amount) || 0,
+    taxRate: settings?.tax_rate ?? 0,
+    ccFeePct: processorFee.pct,
+    ccFeeFlat: processorFee.flat,
+    profitMarginRate: settings?.profit_margin_rate ?? 50,
+    isCreditCard,
+    wholesale: wholesale != null && !Number.isNaN(wholesale) ? wholesale : null,
+    shipping: order.is_cds ? Number(order.cds_shipping_cost) || 0 : 0,
+  });
+
+  return {
+    payment_status: paymentStatus,
+    payment_type: paymentStatus === "Unpaid" ? null : paymentType,
+    cc_fee_amount: financials.ccFee,
+    cc_transaction_type: isCreditCard ? ccTransactionType : null,
+    tax_amount: financials.tax,
+    net_received: paymentStatus === "Paid" ? financials.netRevenue : null,
+    net_profit: paymentStatus === "Paid" ? financials.netProfit : null,
+  };
+}

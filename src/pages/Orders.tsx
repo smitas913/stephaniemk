@@ -27,6 +27,7 @@ import { parseISO, isWithinInterval } from "date-fns";
 import { formatDateOnly } from "@/lib/dateOnly";
 import { usePeriodFilter, getDateRange, getShortLabel, MonthYearPicker, MONTHS, type PeriodValue } from "@/hooks/usePeriodFilter";
 import FinancialSnapshot from "@/components/FinancialSnapshot";
+import { computeOrderPaymentUpdate, fetchFinancialSettings } from "@/lib/financialSettings";
 
 type SortField = "order_date" | "customer_name" | "retail_amount" | "order_type" | "payment_status" | "face_type";
 
@@ -57,6 +58,7 @@ export default function Orders() {
   const [sortDir, setSortDir] = useState<SortDir>("desc");
 
   const { data: orders = [], isLoading } = useQuery({ queryKey: ["orders"], queryFn: () => fetchOrders() });
+  const { data: financialSettings } = useQuery({ queryKey: ["financial-settings"], queryFn: fetchFinancialSettings });
   const { data: allEvents = [] } = useQuery({ queryKey: ["events"], queryFn: () => fetchEvents() });
   const eventLabelById = useMemo(() => {
     const m = new Map<string, string>();
@@ -86,8 +88,8 @@ export default function Orders() {
   });
 
   const paymentMutation = useMutation({
-    mutationFn: ({ id, payment_status, payment_type }: { id: string; payment_status: "Paid" | "Unpaid"; payment_type: string | null }) =>
-      updateOrder(id, { payment_status, payment_type }),
+    mutationFn: ({ order, payment_status, payment_type }: { order: OrderWithCustomer; payment_status: "Paid" | "Unpaid"; payment_type: string | null }) =>
+      updateOrder(order.id, computeOrderPaymentUpdate(order, payment_status, payment_type, financialSettings)),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["orders"] });
       toast.success("Payment updated");
@@ -478,7 +480,7 @@ export default function Orders() {
                         <Select
                           value={o.payment_type || "__blank__"}
                           onValueChange={(v) => paymentMutation.mutate({
-                            id: o.id,
+                            order: o,
                             payment_status: v === "__blank__" ? "Unpaid" : "Paid",
                             payment_type: v === "__blank__" ? null : v,
                           })}
