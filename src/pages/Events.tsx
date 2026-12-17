@@ -762,6 +762,7 @@ export default function Events() {
                       <SelectItem value="Sharing Appointment">Sharing Appointment</SelectItem>
                       <SelectItem value="Customer Appt">Customer Appt</SelectItem>
                       <SelectItem value="Guest Event">Guest Event</SelectItem>
+                      <SelectItem value="Sale">Sale</SelectItem>
                       <SelectItem value="Lead Generating Event">Lead Gen</SelectItem>
                     </SelectContent>
                   </Select>

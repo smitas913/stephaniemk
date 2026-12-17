@@ -791,7 +791,7 @@ export default function AddOrder() {
                     {eventOptions.map(e => (
                       <SelectItem key={e.event_id} value={e.event_id}>
                         <span className="flex items-center gap-2">
-                          <span className="font-medium">{e.hostess_name || e.event_id}</span>
+                          <span className="font-medium">{e.event_title || e.hostess_name || e.event_id}</span>
                           {e.event_date && <span className="text-muted-foreground text-xs">({e.event_date})</span>}
                         </span>
                       </SelectItem>

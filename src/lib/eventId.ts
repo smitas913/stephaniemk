@@ -6,6 +6,7 @@ export function generateEventId(
 ): string {
   const prefixMap: Record<string, string> = {
     "Party": "P",
+    "Sale": "SALE",
     "Facial": "F",
     "Sharing Appointment": "S",
     "Pearl Appointment": "PA",

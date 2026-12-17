@@ -9,12 +9,13 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { PartyPopper, Sparkles, Megaphone, MapPin, Monitor, Briefcase, Gem, Zap } from "lucide-react";
+import { PartyPopper, Sparkles, Megaphone, MapPin, Monitor, Briefcase, Gem, Zap, Tag } from "lucide-react";
 import { toast } from "sonner";
 
 const EVENT_TYPES = [
   { value: "Party", label: "Party", icon: PartyPopper },
   { value: "Facial", label: "Facial", icon: Sparkles },
+  { value: "Sale", label: "Sale", icon: Tag },
   { value: "Lead Generating Event", label: "Lead Gen", icon: Megaphone },
   { value: "Career Chat", label: "Career Chat", icon: Briefcase },
   { value: "Pearl Appointment", label: "Pearl Appt", icon: Gem },
@@ -77,15 +78,17 @@ export default function AddEventDialog({ open, onOpenChange, existingEventIds, o
       return (inserted?.event_id as string) || eventId;
     },
     onSuccess: async (eventId) => {
-      try {
-        await seedHostessCoaching(eventId, hostessName.trim() || null);
-      } catch (e) {
-        console.error("Failed to seed hostess coaching tasks", e);
-      }
       const savedEventType = isLeadGen ? leadGenSubtype : eventType;
+      if (savedEventType !== "Sale") {
+        try {
+          await seedHostessCoaching(eventId, hostessName.trim() || null);
+        } catch (e) {
+          console.error("Failed to seed hostess coaching tasks", e);
+        }
+      }
       // Only auto-add the hostess as a guest for events with a single named individual hostess.
       // Guest Event and Vendor Event "hostess" fields hold event/business names, not people.
-      if (hostessName.trim() && savedEventType !== "Guest Event" && savedEventType !== "Vendor Event") {
+      if (hostessName.trim() && savedEventType !== "Sale" && savedEventType !== "Guest Event" && savedEventType !== "Vendor Event") {
         try {
           await createEventGuest({
             event_id: eventId,

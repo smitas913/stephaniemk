@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
-import { ArrowLeft, PartyPopper, Sparkles, Share2, Megaphone, Monitor, MapPin, Phone, Users, UserCheck } from "lucide-react";
+import { ArrowLeft, PartyPopper, Sparkles, Share2, Megaphone, Monitor, MapPin, Phone, Users, UserCheck, Tag } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -25,6 +25,7 @@ const EVENT_TYPES = [
   { value: "Facial", label: "Facial", icon: Sparkles },
   { value: "customer_appt", label: "Customer Appt", icon: UserCheck },
   { value: "Guest Event", label: "Guest Event", icon: Users },
+  { value: "Sale", label: "Sale", icon: Tag },
   { value: "Sharing Appointment", label: "Sharing Appt", icon: Share2 },
   { value: "Lead Generating Event", label: "Lead Gen", icon: Megaphone },
 ] as const;

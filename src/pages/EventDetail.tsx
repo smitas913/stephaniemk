@@ -37,7 +37,7 @@ import { cn } from "@/lib/utils";
 import TextActionButton from "@/components/TextActionButton";
 import { toast } from "sonner";
 
-const EVENT_TYPES = ["Party", "Facial", "Guest Event", "Sharing Appointment", "Pearl Appointment", "Career Chat", "Networking Event", "Vendor Event", "On-the-Go"] as const;
+const EVENT_TYPES = ["Party", "Facial", "Guest Event", "Sale", "Sharing Appointment", "Pearl Appointment", "Career Chat", "Networking Event", "Vendor Event", "On-the-Go"] as const;
 
 const EVENT_FORMATS = ["In-Person", "Virtual"] as const;
 const SHARING_EVENT_FORMATS = ["In-Person", "Virtual", "Phone"] as const;
