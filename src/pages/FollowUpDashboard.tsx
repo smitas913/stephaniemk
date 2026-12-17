@@ -8,6 +8,7 @@ import {
 } from "@/lib/queries";
 import type { Customer, OrderWithCustomer, EventRecord, Note } from "@/lib/types";
 import Layout from "@/components/Layout";
+import PastBookedEventsReminder from "@/components/PastBookedEventsReminder";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -25,8 +26,8 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { parseISO, isWithinInterval, differenceInCalendarDays } from "date-fns";
-import { toLocalDateKey } from "@/lib/dateOnly";
 import { personalEvents } from "@/lib/eventScope";
+import { isHeldEvent } from "@/lib/eventStatus";
 
 import {
   usePeriodFilter,
@@ -73,9 +74,7 @@ function useEfficiencyMetrics(
     const periodBookings = events.filter((e) => inRange(e.created_at, start, end));
 
     // ─── Activity averages (per week) ───
-    const isEffectivelyHeld = (e: EventRecord) =>
-      e.event_status === "Held" ||
-      (e.event_status === "Booked" && !!e.event_date && e.event_date < toLocalDateKey());
+    const isEffectivelyHeld = (e: EventRecord) => isHeldEvent(e);
 
     const totalFacesHeld = periodEvents
       .filter(isEffectivelyHeld)
@@ -311,6 +310,8 @@ export default function FollowUpDashboard() {
             </Button>
           </CardContent>
         </Card>
+
+        <PastBookedEventsReminder events={allEvents} />
 
         {/* Period filter */}
         <div className="flex flex-col sm:flex-row sm:items-center gap-3">

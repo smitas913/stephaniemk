@@ -5,7 +5,9 @@ import type { EventRecord, Prospect, Customer } from "@/lib/types";
 import { supabase } from "@/integrations/supabase/client";
 import { toLocalDateKey } from "@/lib/dateOnly";
 import { personalEvents, unitEvents } from "@/lib/eventScope";
+import { isHeldEvent } from "@/lib/eventStatus";
 import Layout from "@/components/Layout";
+import PastBookedEventsReminder from "@/components/PastBookedEventsReminder";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -118,9 +120,8 @@ export default function Analytics() {
       const mEnd = minDate([endOfMonth(refDate), rangeEnd]);
       if (mStart > mEnd) continue;
       const mLabel = format(refDate, "MMM yyyy");
-      // Count events as "held" if status is Held OR if date has passed and status is still Booked
-      const isEffectivelyHeld = (e: EventRecord) =>
-        e.event_status === "Held" || (e.event_status === "Booked" && e.event_date && e.event_date < toLocalDateKey());
+      // Personal reports count events as held only when their status is Held.
+      const isEffectivelyHeld = (e: EventRecord) => isHeldEvent(e);
       const mEvents = ownEvents.filter((e) => isEffectivelyHeld(e) && inRange(e.event_date, mStart, mEnd));
       const mOrders = orders.filter((o) => inRange(o.order_date, mStart, mEnd));
       const mSales = mOrders.reduce((s, o) => s + Number(o.retail_amount || 0), 0);
@@ -171,17 +172,17 @@ export default function Analytics() {
     };
 
     const unitGuestsTotal = ownEvents
-      .filter((e) => (e.event_status === "Held" || (e.event_status === "Booked" && e.event_date && e.event_date < toLocalDateKey())))
+      .filter(isHeldEvent)
       .filter((e) => inRange(e.event_date, rangeStart, rangeEnd))
       .reduce((s, e: any) => s + Number(e.unit_guest_count || 0), 0);
 
-    // Event conversion stats for period (personal only)
+    // Personal pipeline uses Held only; synced unit events retain the past-Booked fallback.
     const todayStr = toLocalDateKey();
     const heldish = (e: EventRecord) =>
       e.event_status === "Held" || (e.event_status === "Booked" && !!e.event_date && e.event_date < todayStr);
     const periodAllEvents = ownEvents.filter((e) => inRange(e.event_date, rangeStart, rangeEnd));
     const evBooked = periodAllEvents.length;
-    const evHeld = periodAllEvents.filter(heldish).length;
+    const evHeld = periodAllEvents.filter(isHeldEvent).length;
     const evCancelled = periodAllEvents.filter((e) => e.event_status === "Cancelled").length;
     const holdRate = evBooked > 0 ? Math.round((evHeld / evBooked) * 1000) / 10 : 0;
     const cancelRate = evBooked > 0 ? Math.round((evCancelled / evBooked) * 1000) / 10 : 0;
@@ -345,6 +346,7 @@ export default function Analytics() {
           </div>
         </div>
 
+        <PastBookedEventsReminder events={events} />
 
         {isLoading ? (
           <div className="flex items-center justify-center py-16">

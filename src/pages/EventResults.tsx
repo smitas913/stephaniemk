@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { parseISO, isWithinInterval } from "date-fns";
 import Layout from "@/components/Layout";
+import PastBookedEventsReminder from "@/components/PastBookedEventsReminder";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -10,7 +11,8 @@ import { DollarSign, CalendarIcon, ArrowUpDown, BarChart3, ListOrdered, Trending
 import { fetchCustomers, fetchOrders, fetchEvents, fetchAllEventGuests } from "@/lib/queries";
 import type { EventRecord } from "@/lib/types";
 import { personalEvents } from "@/lib/eventScope";
-import { toLocalDateKey, formatDateOnly } from "@/lib/dateOnly";
+import { isHeldEvent } from "@/lib/eventStatus";
+import { formatDateOnly } from "@/lib/dateOnly";
 import { cn } from "@/lib/utils";
 import {
   usePeriodFilter,
@@ -33,9 +35,7 @@ function inRange(d: string | null | undefined, start: Date, end: Date) {
   }
 }
 
-const isHeld = (e: EventRecord) =>
-  e.event_status === "Held" ||
-  (e.event_status === "Booked" && !!e.event_date && e.event_date.slice(0, 10) < toLocalDateKey());
+const isHeld = (e: EventRecord) => isHeldEvent(e);
 
 export function orderProfit(o: any): number {
   if (o.net_profit !== null && o.net_profit !== undefined) return Number(o.net_profit) || 0;
@@ -230,6 +230,8 @@ export default function EventResults() {
             </p>
           </CardContent>
         </Card>
+
+        <PastBookedEventsReminder events={allEvents} />
 
         {/* Period filter */}
         <div className="flex flex-col sm:flex-row sm:items-center gap-3">
