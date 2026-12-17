@@ -556,7 +556,7 @@ export default function AddOrder() {
 
       // Create the selected follow-up, defaulting to Product Check-In (14 days).
       // Backdated orders count from today; an existing sooner future follow-up is preserved.
-      if (!isEditMode && !isNonCustomer && !dncSuppressFollowUp && followUpIntent !== "none") {
+      if (!isEditMode && !isNonCustomer && !isNewCustomer && !dncSuppressFollowUp && followUpIntent !== "none") {
         try {
           if (followUpIntent === "custom" && customFollowUpDate) {
             const trimmedNote = customFollowUpNote.trim();
