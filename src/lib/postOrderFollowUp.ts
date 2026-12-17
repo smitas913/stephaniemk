@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
  */
 export type FollowUpIntent =
   | "none"
+  | "product_check_in"
   | "quick_touch"
   | "check_in"
   | "reorder_30"
@@ -36,6 +37,13 @@ export const FOLLOW_UP_INTENT_OPTIONS: FollowUpIntentOption[] = [
     days: null,
     reason: "",
     contexts: ["order", "customer", "event", "prospect"],
+  },
+  {
+    value: "product_check_in",
+    label: "Product Check-In (14 days)",
+    days: 14,
+    reason: "Product Check-In / Order Follow-Up",
+    contexts: ["order", "customer"],
   },
   {
     value: "quick_touch",

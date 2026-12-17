@@ -94,7 +94,7 @@ export default function AddOrder() {
   const [originalSkincare, setOriginalSkincare] = useState(false);
   const [skincareIsNewConversion, setSkincareIsNewConversion] = useState<boolean | null>(null);
   const [skincarePromptOpen, setSkincarePromptOpen] = useState(false);
-  const [followUpIntent, setFollowUpIntent] = useState<FollowUpIntent>("none");
+  const [followUpIntent, setFollowUpIntent] = useState<FollowUpIntent>("product_check_in");
   const [customFollowUpDate, setCustomFollowUpDate] = useState("");
   const [customFollowUpNote, setCustomFollowUpNote] = useState("");
   const [orderTags, setOrderTags] = useState<OrderTagState>({ hostess: false, half_price: false, birthday: false, referral: false, myshop: false, cds: false });
@@ -554,8 +554,8 @@ export default function AddOrder() {
         } catch (e) { console.error("Failed to update skincare flag", e); }
       }
 
-      // Only create a follow-up when the user explicitly selected an intent.
-      // Backdated orders default the intent to "none" via the form UI.
+      // Create the selected follow-up, defaulting to Product Check-In (14 days).
+      // Backdated orders count from today; an existing sooner future follow-up is preserved.
       if (!isEditMode && !isNonCustomer && !dncSuppressFollowUp && followUpIntent !== "none") {
         try {
           if (followUpIntent === "custom" && customFollowUpDate) {
@@ -614,7 +614,7 @@ export default function AddOrder() {
         setPaymentStatus("Paid");
         setOrderTags({ hostess: false, half_price: false, birthday: false, referral: false, myshop: false, cds: false });
         setCdsShipping("");
-        setFollowUpIntent("none");
+        setFollowUpIntent("product_check_in");
         setFaceTypeOverride(null);
         setAttempted(false);
       } else {
@@ -1276,7 +1276,7 @@ export default function AddOrder() {
         {!isEditMode && !isNonCustomer && !isNewCustomer && (
           <div>
             <label className="text-sm font-medium text-foreground">
-              Follow-Up Intent <span className="text-muted-foreground font-normal">(optional)</span>
+              Next Follow-Up
             </label>
             <select
               value={followUpIntent}
