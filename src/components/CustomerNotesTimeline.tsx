@@ -13,7 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuLabel,
 } from "@/components/ui/dropdown-menu";
-import { Plus, Trash2, Phone, Mail, MessageSquare, Calendar, RefreshCw, FileText, Users, Briefcase, Pencil, Check, X, MoreVertical, CheckCircle2, XCircle, CircleDashed } from "lucide-react";
+import { Plus, Trash2, Phone, Mail, MessageSquare, Calendar, RefreshCw, FileText, Users, Briefcase, Pencil, Check, X, MoreVertical, CheckCircle2, XCircle, CircleDashed, ArrowLeftRight } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -23,6 +23,7 @@ const NOTE_TYPE_ICONS: Record<string, React.ElementType> = {
   Email: Mail,
   "In Person": Calendar,
   "Follow-Up": RefreshCw,
+  Exchange: ArrowLeftRight,
   Other: FileText,
 };
 
@@ -32,6 +33,7 @@ const NOTE_TYPE_COLORS: Record<string, string> = {
   Email: "bg-purple-100 text-purple-700",
   "In Person": "bg-orange-100 text-orange-700",
   "Follow-Up": "bg-yellow-100 text-yellow-700",
+  Exchange: "bg-teal-100 text-teal-700",
   Other: "bg-accent text-accent-foreground",
 };
 
@@ -67,9 +69,9 @@ export default function CustomerNotesTimeline({ customerId }: { customerId: stri
     mutationFn: async () => {
       // Default to +75d long-term touch when user leaves follow-up blank,
       // unless a sooner pending follow-up already exists (preserve priority).
-      // Skipped / dismissal note types are excluded — they have their own defer rules.
+      // Skipped / dismissal note types and record-only exchanges are excluded.
       let resolvedFollowUp: string | null = nextFollowUp || null;
-      const isDismissal = noteType === "Skipped" || noteType === "No Follow-Up Needed";
+      const isDismissal = noteType === "Skipped" || noteType === "No Follow-Up Needed" || noteType === "Exchange";
       if (!resolvedFollowUp && !isDismissal) {
         const customer = await fetchCustomer(customerId).catch(() => null);
         resolvedFollowUp = resolveLongTermFollowUpDate(customer?.next_follow_up_date ?? null);
@@ -93,7 +95,7 @@ export default function CustomerNotesTimeline({ customerId }: { customerId: stri
       setNextFollowUp("");
       setNoteDate(toLocalDateKey());
       setShowForm(false);
-      toast.success("Note saved — Last Contacted updated");
+      toast.success(noteType === "Exchange" ? "Exchange logged" : "Note saved — Last Contacted updated");
     },
     onError: (err: any) => {
       toast.error(`Failed to save note: ${err.message || "Unknown error"}`);
@@ -171,7 +173,7 @@ export default function CustomerNotesTimeline({ customerId }: { customerId: stri
             <div>
               <label className="text-xs font-medium text-muted-foreground mb-1 block">Note *</label>
               <Textarea
-                placeholder="What happened in this interaction..."
+                placeholder={noteType === "Exchange" ? "What was returned or swapped (product, shade, amount)..." : "What happened in this interaction..."}
                 value={noteText}
                 onChange={(e) => setNoteText(e.target.value)}
                 className="min-h-[80px]"

@@ -249,7 +249,7 @@ export interface CustomerNote {
   owner_user_id: string | null;
 }
 
-export const NOTE_TYPES = ["Call", "Text", "Email", "In Person", "Follow-Up", "Other"] as const;
+export const NOTE_TYPES = ["Call", "Text", "Email", "In Person", "Follow-Up", "Exchange", "Other"] as const;
 
 export interface Note {
   id: string;

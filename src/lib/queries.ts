@@ -1233,7 +1233,7 @@ async function rollbackCustomerStateFromNotes(customerId: string) {
   const rows = (remaining as any[]) || [];
 
   // last_contacted = max note_date of non-dismissal note, else null.
-  const isDismissal = (t: string) => t === "Skipped" || t === "No Follow-Up Needed";
+  const isDismissal = (t: string) => t === "Skipped" || t === "No Follow-Up Needed" || t === "Exchange";
   const contactDates = rows
     .filter((r) => !isDismissal(r.note_type))
     .map((r) => (r.note_date || "").slice(0, 10))
@@ -1267,7 +1267,7 @@ async function rollbackProspectStateFromNotes(prospectId: string) {
     .eq("entity_type", "Prospect")
     .eq("prospect_id", prospectId);
   const rows = (remaining as any[]) || [];
-  const isDismissal = (t: string) => t === "Skipped" || t === "No Follow-Up Needed";
+  const isDismissal = (t: string) => t === "Skipped" || t === "No Follow-Up Needed" || t === "Exchange";
   const contactDates = rows
     .filter((r) => !isDismissal(r.note_type))
     .map((r) => (r.note_date || "").slice(0, 10))

@@ -109,7 +109,7 @@ export function computeMetricsForDate(dateKey: string, rawData: FocusRawData): {
   const contactTypes = new Set(["Call", "Text", "Email", "In Person"]);
   // Notes that represent administrative/cleanup actions — never count as outreach or booking activity.
   const NON_OUTREACH_NOTE_TYPES = new Set([
-    "Skipped", "No Follow-Up", "No Follow-Up Needed", "Cleared", "DNC", "Not Interested",
+    "Skipped", "No Follow-Up", "No Follow-Up Needed", "Cleared", "DNC", "Not Interested", "Exchange",
   ]);
   const isOutreachNote = (n: any) => {
     if (NON_OUTREACH_NOTE_TYPES.has(n.note_type)) return false;
