@@ -16,17 +16,17 @@ vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }));
 
-function renderTimeline() {
+function renderTimeline(exchangeOnly = false) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   render(
     <QueryClientProvider client={queryClient}>
-      <CustomerNotesTimeline customerId="customer-1" />
+      <CustomerNotesTimeline customerId="customer-1" exchangeOnly={exchangeOnly} />
     </QueryClientProvider>,
   );
-  fireEvent.click(screen.getByRole("button", { name: "Add Note" }));
-  fireEvent.click(screen.getByRole("button", { name: "Exchange" }));
+  fireEvent.click(screen.getByRole("button", { name: exchangeOnly ? "Log Exchange" : "Add Note" }));
+  if (!exchangeOnly) fireEvent.click(screen.getByRole("button", { name: "Exchange" }));
 }
 
 describe("Exchange notes", () => {
@@ -63,6 +63,24 @@ describe("Exchange notes", () => {
     await waitFor(() => expect(createNote).toHaveBeenCalledWith(expect.objectContaining({
       note_type: "Exchange",
       next_follow_up_date: "2027-02-01",
+    })));
+    expect(fetchCustomer).not.toHaveBeenCalled();
+  });
+
+  it("offers only record-only controls in exchange-only mode", async () => {
+    renderTimeline(true);
+
+    expect(screen.queryByRole("button", { name: "Call" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Next Follow-Up", { exact: false })).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByPlaceholderText("What was returned or swapped (product, shade, amount)..."), {
+      target: { value: "Exchanged a lipstick shade" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save Exchange" }));
+
+    await waitFor(() => expect(createNote).toHaveBeenCalledWith(expect.objectContaining({
+      note_type: "Exchange",
+      next_follow_up_date: null,
     })));
     expect(fetchCustomer).not.toHaveBeenCalled();
   });

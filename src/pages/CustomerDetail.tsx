@@ -923,6 +923,9 @@ export default function CustomerDetail() {
             )}
           </CardContent>
         </Card>
+
+        <CustomerNotesTimeline customerId={id!} exchangeOnly />
+
         {SHOW_CALL_LOGS && (<>
         {/* Activity — uses same Universal Action Panel as Today */}
         <Card className="border-border/50 shadow-sm">

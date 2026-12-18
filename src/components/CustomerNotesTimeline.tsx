@@ -45,11 +45,11 @@ const RESULT_TYPE_META: Record<string, { icon: any; color: string; emoji: string
   "Booking Conversation": { icon: Calendar, color: "bg-amber-100 text-amber-700", emoji: "📅" },
 };
 
-export default function CustomerNotesTimeline({ customerId }: { customerId: string }) {
+export default function CustomerNotesTimeline({ customerId, exchangeOnly = false }: { customerId: string; exchangeOnly?: boolean }) {
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
   const [noteText, setNoteText] = useState("");
-  const [noteType, setNoteType] = useState<string>("Call");
+  const [noteType, setNoteType] = useState<string>(exchangeOnly ? "Exchange" : "Call");
   const [nextFollowUp, setNextFollowUp] = useState("");
   const [noteDate, setNoteDate] = useState(toLocalDateKey());
 
@@ -59,7 +59,9 @@ export default function CustomerNotesTimeline({ customerId }: { customerId: stri
   });
 
   // Newest first, sorted by the user-editable note_date (falling back to created_at).
-  const notes = [...rawNotes].sort((a: any, b: any) => {
+  const notes = [...rawNotes]
+    .filter((note: any) => !exchangeOnly || note.note_type === "Exchange")
+    .sort((a: any, b: any) => {
     const aKey = (a.note_date || "") + "T" + (a.created_at || "");
     const bKey = (b.note_date || "") + "T" + (b.created_at || "");
     return bKey.localeCompare(aKey);
@@ -70,7 +72,7 @@ export default function CustomerNotesTimeline({ customerId }: { customerId: stri
       // Default to +75d long-term touch when user leaves follow-up blank,
       // unless a sooner pending follow-up already exists (preserve priority).
       // Skipped / dismissal note types and record-only exchanges are excluded.
-      let resolvedFollowUp: string | null = nextFollowUp || null;
+      let resolvedFollowUp: string | null = exchangeOnly ? null : nextFollowUp || null;
       const isDismissal = noteType === "Skipped" || noteType === "No Follow-Up Needed" || noteType === "Exchange";
       if (!resolvedFollowUp && !isDismissal) {
         const customer = await fetchCustomer(customerId).catch(() => null);
@@ -91,7 +93,7 @@ export default function CustomerNotesTimeline({ customerId }: { customerId: stri
       queryClient.invalidateQueries({ queryKey: ["customers"] });
       queryClient.invalidateQueries({ queryKey: ["follow-up-queue"] });
       setNoteText("");
-      setNoteType("Call");
+      setNoteType(exchangeOnly ? "Exchange" : "Call");
       setNextFollowUp("");
       setNoteDate(toLocalDateKey());
       setShowForm(false);
@@ -134,44 +136,46 @@ export default function CustomerNotesTimeline({ customerId }: { customerId: stri
   return (
     <Card className="border-border/50 shadow-sm">
       <CardHeader className="flex flex-row items-center justify-between pb-2">
-        <CardTitle className="text-base">Activity Timeline ({notes.length})</CardTitle>
+        <CardTitle className="text-base">{exchangeOnly ? `Exchanges (${notes.length})` : `Activity Timeline (${notes.length})`}</CardTitle>
         <Button size="sm" variant={showForm ? "outline" : "default"} className="text-xs gap-1" onClick={() => setShowForm(!showForm)}>
-          <Plus className="w-3 h-3" />{showForm ? "Cancel" : "Add Note"}
+          {showForm ? <X className="w-3 h-3" /> : exchangeOnly ? <ArrowLeftRight className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
+          {showForm ? "Cancel" : exchangeOnly ? "Log Exchange" : "Add Note"}
         </Button>
       </CardHeader>
       <CardContent>
         {showForm && (
           <div className="mb-4 p-4 rounded-lg bg-primary/5 border-2 border-primary/20 space-y-3">
-            <p className="text-sm font-semibold text-foreground">Add Note</p>
+            <p className="text-sm font-semibold text-foreground">{exchangeOnly ? "Log Exchange" : "Add Note"}</p>
 
-            {/* Type pills */}
-            <div>
-              <label className="text-xs font-medium text-muted-foreground mb-1 block">Type</label>
-              <div className="flex flex-wrap gap-1.5">
-                {NOTE_TYPES.map((t) => {
-                  const Icon = NOTE_TYPE_ICONS[t] || FileText;
-                  return (
-                    <button
-                      key={t}
-                      type="button"
-                      onClick={() => setNoteType(t)}
-                      className={cn(
-                        "h-8 px-3 rounded-md text-xs font-medium border transition-colors flex items-center gap-1.5",
-                        noteType === t
-                          ? "bg-primary text-primary-foreground border-primary"
-                          : "border-border bg-background text-muted-foreground hover:bg-muted"
-                      )}
-                    >
-                      <Icon className="w-3 h-3" />
-                      {t}
-                    </button>
-                  );
-                })}
+            {!exchangeOnly && (
+              <div>
+                <label className="text-xs font-medium text-muted-foreground mb-1 block">Type</label>
+                <div className="flex flex-wrap gap-1.5">
+                  {NOTE_TYPES.map((t) => {
+                    const Icon = NOTE_TYPE_ICONS[t] || FileText;
+                    return (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => setNoteType(t)}
+                        className={cn(
+                          "h-8 px-3 rounded-md text-xs font-medium border transition-colors flex items-center gap-1.5",
+                          noteType === t
+                            ? "bg-primary text-primary-foreground border-primary"
+                            : "border-border bg-background text-muted-foreground hover:bg-muted"
+                        )}
+                      >
+                        <Icon className="w-3 h-3" />
+                        {t}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            )}
 
             <div>
-              <label className="text-xs font-medium text-muted-foreground mb-1 block">Note *</label>
+              <label className="text-xs font-medium text-muted-foreground mb-1 block">{exchangeOnly ? "Exchange details *" : "Note *"}</label>
               <Textarea
                 placeholder={noteType === "Exchange" ? "What was returned or swapped (product, shade, amount)..." : "What happened in this interaction..."}
                 value={noteText}
@@ -191,28 +195,30 @@ export default function CustomerNotesTimeline({ customerId }: { customerId: stri
                   className="h-9"
                 />
               </div>
-              <div className="flex-1 min-w-[140px]">
-                <label className="text-xs font-medium text-muted-foreground mb-1 block">
-                  Next Follow-Up <span className="font-normal">(optional)</span>
-                </label>
-                <Input
-                  type="date"
-                  value={nextFollowUp}
-                  min={toLocalDateKey()}
-                  onChange={(e) => setNextFollowUp(e.target.value)}
-                  className="h-9"
-                />
-              </div>
+              {!exchangeOnly && (
+                <div className="flex-1 min-w-[140px]">
+                  <label className="text-xs font-medium text-muted-foreground mb-1 block">
+                    Next Follow-Up <span className="font-normal">(optional)</span>
+                  </label>
+                  <Input
+                    type="date"
+                    value={nextFollowUp}
+                    min={toLocalDateKey()}
+                    onChange={(e) => setNextFollowUp(e.target.value)}
+                    className="h-9"
+                  />
+                </div>
+              )}
             </div>
 
             <Button size="sm" onClick={handleSubmit} disabled={addMutation.isPending || !noteText.trim()}>
-              {addMutation.isPending ? "Saving..." : "Save Note"}
+              {addMutation.isPending ? "Saving..." : exchangeOnly ? "Save Exchange" : "Save Note"}
             </Button>
           </div>
         )}
 
         {notes.length === 0 ? (
-          <p className="text-center text-muted-foreground py-6">No notes yet</p>
+          <p className="text-center text-muted-foreground py-6">{exchangeOnly ? "No exchanges yet" : "No notes yet"}</p>
         ) : (
           <div className="relative">
             <div className="absolute left-4 top-0 bottom-0 w-px bg-border" />
@@ -222,6 +228,7 @@ export default function CustomerNotesTimeline({ customerId }: { customerId: stri
                   key={note.id}
                   note={note}
                   isLatest={idx === 0}
+                  recordOnly={exchangeOnly}
                   onDelete={() => deleteMutation.mutate(note.id)}
                   onSaveEdit={(updates) => editMutation.mutate({ id: note.id, ...updates })}
                   onUpdateOutcome={(newBody) => editMutation.mutate({ id: note.id, note_body: newBody })}
@@ -243,6 +250,7 @@ function NoteItem({
   onUpdateOutcome,
   isSaving,
   isLatest = false,
+  recordOnly = false,
 }: {
   note: Note;
   onDelete: () => void;
@@ -250,6 +258,7 @@ function NoteItem({
   onUpdateOutcome: (newBody: string) => void;
   isSaving?: boolean;
   isLatest?: boolean;
+  recordOnly?: boolean;
 }) {
   const resultMeta = note.result_type ? RESULT_TYPE_META[note.result_type] : null;
   const Icon = resultMeta?.icon || NOTE_TYPE_ICONS[note.note_type] || FileText;
@@ -320,7 +329,7 @@ function NoteItem({
               <span className="text-[11px] text-muted-foreground">
                 {note.note_date ? format(new Date(note.note_date + "T12:00"), "MMM d, yyyy") : (note.created_at ? format(new Date(note.created_at), "MMM d, yyyy") : "")}
               </span>
-              {note.next_follow_up_date && !editing && (
+              {!recordOnly && note.next_follow_up_date && !editing && (
                 <span className="text-[11px] text-primary font-medium">
                   → Follow-up: {new Date(note.next_follow_up_date + "T00:00:00").toLocaleDateString()}
                 </span>
@@ -345,15 +354,17 @@ function NoteItem({
                       className="h-8 text-xs"
                     />
                   </div>
-                  <div className="flex-1 min-w-[140px]">
-                    <label className="text-[10px] font-medium text-muted-foreground block mb-0.5">Follow-up</label>
-                    <Input
-                      type="date"
-                      value={followUp}
-                      onChange={(e) => setFollowUp(e.target.value)}
-                      className="h-8 text-xs"
-                    />
-                  </div>
+                  {!recordOnly && (
+                    <div className="flex-1 min-w-[140px]">
+                      <label className="text-[10px] font-medium text-muted-foreground block mb-0.5">Follow-up</label>
+                      <Input
+                        type="date"
+                        value={followUp}
+                        onChange={(e) => setFollowUp(e.target.value)}
+                        className="h-8 text-xs"
+                      />
+                    </div>
+                  )}
                 </div>
                 <div className="flex gap-1.5">
                   <Button size="sm" className="h-7 text-xs gap-1" onClick={handleSave} disabled={isSaving}>
@@ -390,24 +401,28 @@ function NoteItem({
                   <DropdownMenuItem onClick={() => setEditing(true)}>
                     <Pencil className="w-3.5 h-3.5 mr-2" /> Edit
                   </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuLabel className="text-[10px] uppercase tracking-wide text-muted-foreground">Update Outcome</DropdownMenuLabel>
-                  <DropdownMenuItem onClick={() => setOutcome("Booked")} disabled={currentOutcome === "Booked"}>
-                    <CheckCircle2 className={cn("w-3.5 h-3.5 mr-2", currentOutcome === "Booked" ? "text-emerald-600" : "text-muted-foreground")} />
-                    Booked
-                    {currentOutcome === "Booked" && <Check className="w-3 h-3 ml-auto text-emerald-600" />}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setOutcome("Not Interested")} disabled={currentOutcome === "Not Interested"}>
-                    <XCircle className={cn("w-3.5 h-3.5 mr-2", currentOutcome === "Not Interested" ? "text-destructive" : "text-muted-foreground")} />
-                    Not Interested
-                    {currentOutcome === "Not Interested" && <Check className="w-3 h-3 ml-auto text-destructive" />}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setOutcome(null)} disabled={currentOutcome === null}>
-                    <CircleDashed className="w-3.5 h-3.5 mr-2 text-muted-foreground" />
-                    No Outcome Yet
-                    {currentOutcome === null && <Check className="w-3 h-3 ml-auto text-muted-foreground" />}
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
+                  {!recordOnly && (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuLabel className="text-[10px] uppercase tracking-wide text-muted-foreground">Update Outcome</DropdownMenuLabel>
+                      <DropdownMenuItem onClick={() => setOutcome("Booked")} disabled={currentOutcome === "Booked"}>
+                        <CheckCircle2 className={cn("w-3.5 h-3.5 mr-2", currentOutcome === "Booked" ? "text-emerald-600" : "text-muted-foreground")} />
+                        Booked
+                        {currentOutcome === "Booked" && <Check className="w-3 h-3 ml-auto text-emerald-600" />}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => setOutcome("Not Interested")} disabled={currentOutcome === "Not Interested"}>
+                        <XCircle className={cn("w-3.5 h-3.5 mr-2", currentOutcome === "Not Interested" ? "text-destructive" : "text-muted-foreground")} />
+                        Not Interested
+                        {currentOutcome === "Not Interested" && <Check className="w-3 h-3 ml-auto text-destructive" />}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => setOutcome(null)} disabled={currentOutcome === null}>
+                        <CircleDashed className="w-3.5 h-3.5 mr-2 text-muted-foreground" />
+                        No Outcome Yet
+                        {currentOutcome === null && <Check className="w-3 h-3 ml-auto text-muted-foreground" />}
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                    </>
+                  )}
                   <DropdownMenuItem onClick={onDelete} className="text-destructive focus:text-destructive">
                     <Trash2 className="w-3.5 h-3.5 mr-2" /> Delete
                   </DropdownMenuItem>
